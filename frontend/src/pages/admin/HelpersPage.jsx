@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
-import { getAdminHelpers, setUserStatus } from "../../api/admin";
+import { getAdminHelpers, setUserStatus, deleteHelper } from "../../api/admin";
 import { StatusChip } from "../../components/StatusChip";
 import { formatINR } from "../../utils/format";
 
@@ -22,9 +22,24 @@ export const HelpersPage = () => {
 
   const toggleSuspend = async (u) => {
     if (!u?._id) return;
-    await setUserStatus(u._id, u.status === "suspended" ? "active" : "suspended");
-    toast.success(t("admin.statusUpdated"));
-    load();
+    try {
+      await setUserStatus(u._id, u.status === "suspended" ? "active" : "suspended");
+      toast.success(t("admin.statusUpdated"));
+      load();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const removeHelper = async (h) => {
+    if (!window.confirm(`Delete ${h.name}? This cannot be undone.`)) return;
+    try {
+      await deleteHelper(h._id);
+      toast.success("Helper deleted");
+      load();
+    } catch (err) {
+      toast.error(err.message);
+    }
   };
 
   return (
@@ -55,6 +70,13 @@ export const HelpersPage = () => {
               className="min-h-[38px] rounded-xl border border-slate-300 px-3 text-xs font-bold"
             >
               {h.user?.status === "suspended" ? t("admin.activate") : t("admin.suspend")}
+            </button>
+            <button
+              type="button"
+              onClick={() => removeHelper(h)}
+              className="min-h-[38px] rounded-xl border border-red-300 px-3 text-xs font-bold text-red-600"
+            >
+              Delete
             </button>
           </div>
         </div>

@@ -17,6 +17,8 @@ import { createNotification } from "../services/notificationService.js";
 import { recalculateStatement } from "../services/statementService.js";
 import { sendSuccess, sendError } from "../utils/response.js";
 
+const FIVE_DAYS_MS = 5 * 24 * 60 * 60 * 1000;
+
 const logAudit = async (adminId, action, targetType, targetId, summary = null) => {
   await AuditLog.create({
     admin: adminId,
@@ -77,8 +79,14 @@ export const getVerificationDetail = async (req, res, next) => {
       {
         verification,
         signedUrls: {
-          idPhotoUrl: getSignedPrivateUrl(verification.idPhotoRef),
-          selfieUrl: getSignedPrivateUrl(verification.selfieRef),
+          idPhotoUrl:
+            verification.idPhotoRef && verification.idPhotoRef !== "deleted"
+              ? getSignedPrivateUrl(verification.idPhotoRef)
+              : null,
+          selfieUrl:
+            verification.selfieRef && verification.selfieRef !== "deleted"
+              ? getSignedPrivateUrl(verification.selfieRef)
+              : null,
         },
       },
       "Verification detail fetched"
@@ -109,16 +117,19 @@ export const reviewVerification = async (req, res, next) => {
     await verification.save();
 
     const helper = verification.helper;
-    helper.verificationStatus = isApproved ? "approved" : "rejected";
-    helper.badges.idChecked = isApproved;
-    await helper.save();
+    if (helper) {
+      helper.verificationStatus = isApproved ? "approved" : "rejected";
+      helper.badges = helper.badges || {};
+      helper.badges.idChecked = isApproved;
+      await helper.save();
+    }
 
     await logAudit(req.user._id, `verification_${decision}`, "Verification", verification._id, {
-      helperId: helper._id,
+      helperId: helper?._id,
       rejectReason: verification.rejectReason,
     });
 
-    if (helper.user) {
+    if (helper?.user) {
       await createNotification({
         io: req.app.get("io"),
         userId: helper.user._id,
@@ -140,13 +151,25 @@ export const reviewVerification = async (req, res, next) => {
 
 export const assistCreateHelper = async (req, res, next) => {
   try {
-    const { userId, name, bio, skills, languages, availableHours, workAreaLocation, travelRadiusKm, expectedMonthlyPay, phoneIsRelatives } = req.body;
+    const {
+      userId,
+      name,
+      bio,
+      skills,
+      languages,
+      availableHours,
+      workAreaLocation,
+      travelRadiusKm,
+      expectedMonthlyPay,
+      phoneIsRelatives,
+    } = req.body;
     const targetUser = await User.findById(userId);
     if (!targetUser) return sendError(res, "User not found", 404);
 
     targetUser.role = "helper";
     await targetUser.save();
 
+    const coords = (workAreaLocation?.coordinates || [72.8777, 19.076]).map(Number);
     const helper = await HelperProfile.findOneAndUpdate(
       { user: targetUser._id },
       {
@@ -156,7 +179,7 @@ export const assistCreateHelper = async (req, res, next) => {
         skills: skills || [],
         languages: languages || [],
         availableHours: availableHours || [],
-        workAreaLocation: { type: "Point", coordinates: (workAreaLocation?.coordinates || [72.8777, 19.076]).map(Number) },
+        workAreaLocation: { type: "Point", coordinates: coords },
         travelRadiusKm: travelRadiusKm ?? 3,
         expectedMonthlyPay: expectedMonthlyPay ?? 0,
         phoneIsRelatives: Boolean(phoneIsRelatives),
@@ -177,7 +200,9 @@ export const assistCreateHelper = async (req, res, next) => {
 
 export const listHelpersAdmin = async (req, res, next) => {
   try {
-    const helpers = await HelperProfile.find().populate("user", "username phone status language").sort({ createdAt: -1 });
+    const helpers = await HelperProfile.find()
+      .populate("user", "username phone status language")
+      .sort({ createdAt: -1 });
     return sendSuccess(res, { helpers }, "Helpers list fetched");
   } catch (err) {
     next(err);
@@ -186,7 +211,9 @@ export const listHelpersAdmin = async (req, res, next) => {
 
 export const listFamiliesAdmin = async (req, res, next) => {
   try {
-    const families = await FamilyProfile.find().populate("user", "username phone status language").sort({ createdAt: -1 });
+    const families = await FamilyProfile.find()
+      .populate("user", "username phone status language deletionScheduledAt")
+      .sort({ createdAt: -1 });
     return sendSuccess(res, { families }, "Families list fetched");
   } catch (err) {
     next(err);
@@ -200,14 +227,28 @@ export const updateUserStatus = async (req, res, next) => {
       return sendError(res, "Status must be active or suspended", 400);
     }
 
-    const user = await User.findByIdAndUpdate(req.params.id, { status }, { new: true }).select("-passwordHash");
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { new: true }
+    ).select("-passwordHash");
     if (!user) return sendError(res, "User not found", 404);
 
     if (status === "suspended") {
       const family = await FamilyProfile.findOne({ user: user._id });
       const helper = await HelperProfile.findOne({ user: user._id });
-      if (family) await Engagement.updateMany({ family: family._id, status: { $in: ["trial", "active"] } }, { qrActive: false });
-      if (helper) await Engagement.updateMany({ helper: helper._id, status: { $in: ["trial", "active"] } }, { qrActive: false });
+      if (family) {
+        await Engagement.updateMany(
+          { family: family._id, status: { $in: ["trial", "active"] } },
+          { qrActive: false }
+        );
+      }
+      if (helper) {
+        await Engagement.updateMany(
+          { helper: helper._id, status: { $in: ["trial", "active"] } },
+          { qrActive: false }
+        );
+      }
     }
 
     await logAudit(req.user._id, `user_${status}`, "User", user._id, { status });
@@ -235,9 +276,10 @@ export const updateEngagementAdmin = async (req, res, next) => {
     const engagement = await Engagement.findById(req.params.id);
     if (!engagement) return sendError(res, "Engagement not found", 404);
 
+    const wasEnded = engagement.status === "ended";
     if (status) engagement.status = status;
     if (typeof qrActive === "boolean") engagement.qrActive = qrActive;
-    if (status === "ended") {
+    if (status === "ended" && !wasEnded) {
       engagement.endedBy = "admin";
       engagement.endReason = endReason || "Ended by admin";
       engagement.endDate = new Date();
@@ -245,7 +287,10 @@ export const updateEngagementAdmin = async (req, res, next) => {
     }
     await engagement.save();
 
-    await logAudit(req.user._id, "update_engagement", "Engagement", engagement._id, { status, qrActive });
+    await logAudit(req.user._id, "update_engagement", "Engagement", engagement._id, {
+      status,
+      qrActive,
+    });
     return sendSuccess(res, { engagement }, "Engagement updated");
   } catch (err) {
     next(err);
@@ -365,6 +410,10 @@ export const decideDispute = async (req, res, next) => {
           visit.valid = false;
         }
         await visit.save();
+        if (decision === "upheld" && visit.engagement && visit.date) {
+          const month = String(visit.date).slice(0, 7);
+          await recalculateStatement(visit.engagement, month);
+        }
       }
     }
 
@@ -414,7 +463,9 @@ export const broadcastNotification = async (req, res, next) => {
       const families = await FamilyProfile.find({ society }).select("user");
       targetUserIds = families.map((f) => f.user);
     } else {
-      const users = await User.find({ role: { $in: ["family", "helper"] }, status: "active" }).select("_id");
+      const users = await User.find({ role: { $in: ["family", "helper"] }, status: "active" }).select(
+        "_id"
+      );
       targetUserIds = users.map((u) => u._id);
     }
 
@@ -479,19 +530,180 @@ export const purgeHelperDocuments = async (req, res, next) => {
 
     const verifications = await Verification.find({ helper: helper._id });
     for (const v of verifications) {
-      await deletePrivateImage(v.idPhotoRef);
-      await deletePrivateImage(v.selfieRef);
+      if (v.idPhotoRef && v.idPhotoRef !== "deleted") {
+        await deletePrivateImage(v.idPhotoRef);
+      }
+      if (v.selfieRef && v.selfieRef !== "deleted") {
+        await deletePrivateImage(v.selfieRef);
+      }
       v.idPhotoRef = "deleted";
       v.selfieRef = "deleted";
       await v.save();
     }
 
+    helper.badges = helper.badges || {};
     helper.badges.idChecked = false;
     helper.verificationStatus = "none";
     await helper.save();
 
     await logAudit(req.user._id, "purge_helper_docs", "HelperProfile", helper._id);
     return sendSuccess(res, null, "Helper documents purged");
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const deleteHelperAdmin = async (req, res, next) => {
+  try {
+    const helper = await HelperProfile.findById(req.params.id);
+    if (!helper) return sendError(res, "Helper not found", 404);
+
+    const activeCount = await Engagement.countDocuments({
+      helper: helper._id,
+      status: { $in: ["trial", "active"] },
+    });
+    if (activeCount > 0) {
+      return sendError(res, "Helper has active engagements. End them first.", 400);
+    }
+
+    const verifications = await Verification.find({ helper: helper._id });
+    for (const v of verifications) {
+      if (v.idPhotoRef && v.idPhotoRef !== "deleted") {
+        await deletePrivateImage(v.idPhotoRef);
+      }
+      if (v.selfieRef && v.selfieRef !== "deleted") {
+        await deletePrivateImage(v.selfieRef);
+      }
+    }
+
+    await Verification.deleteMany({ helper: helper._id });
+    await HelperProfile.deleteOne({ _id: helper._id });
+    if (helper.user) {
+      await User.deleteOne({ _id: helper.user });
+    }
+
+    await logAudit(req.user._id, "delete_helper", "HelperProfile", helper._id, {
+      name: helper.name,
+    });
+    return sendSuccess(res, null, "Helper deleted");
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const deleteVerificationAdmin = async (req, res, next) => {
+  try {
+    const verification = await Verification.findById(req.params.id);
+    if (!verification) return sendError(res, "Verification not found", 404);
+
+    if (verification.idPhotoRef && verification.idPhotoRef !== "deleted") {
+      await deletePrivateImage(verification.idPhotoRef);
+    }
+    if (verification.selfieRef && verification.selfieRef !== "deleted") {
+      await deletePrivateImage(verification.selfieRef);
+    }
+
+    const helper = await HelperProfile.findById(verification.helper);
+    await Verification.deleteOne({ _id: verification._id });
+
+    // If the helper has no other verification, reset their status
+    if (helper) {
+      const remaining = await Verification.countDocuments({ helper: helper._id });
+      if (remaining === 0) {
+        helper.verificationStatus = "none";
+        helper.badges = helper.badges || {};
+        helper.badges.idChecked = false;
+        await helper.save();
+      }
+    }
+
+    await logAudit(req.user._id, "delete_verification", "Verification", verification._id, {
+      helperId: verification.helper,
+    });
+    return sendSuccess(res, null, "Verification deleted");
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const scheduleFamilyDeletion = async (req, res, next) => {
+  try {
+    const family = await FamilyProfile.findById(req.params.id);
+    if (!family) return sendError(res, "Family not found", 404);
+    const user = await User.findById(family.user);
+    if (!user) return sendError(res, "User not found", 404);
+
+    user.status = "suspended";
+    user.deletionScheduledAt = new Date(Date.now() + FIVE_DAYS_MS);
+    await user.save();
+    await Engagement.updateMany(
+      { family: family._id, status: { $in: ["trial", "active"] } },
+      { qrActive: false }
+    );
+
+    await logAudit(req.user._id, "schedule_family_deletion", "FamilyProfile", family._id, {
+      deletionScheduledAt: user.deletionScheduledAt,
+    });
+    return sendSuccess(
+      res,
+      { deletionScheduledAt: user.deletionScheduledAt },
+      "Family suspended. Permanent deletion in 5 days."
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const cancelFamilyDeletion = async (req, res, next) => {
+  try {
+    const family = await FamilyProfile.findById(req.params.id);
+    if (!family) return sendError(res, "Family not found", 404);
+    const user = await User.findById(family.user);
+    if (!user) return sendError(res, "User not found", 404);
+
+    user.status = "active";
+    user.set("deletionScheduledAt", undefined);
+    await user.save();
+    await Engagement.updateMany(
+      { family: family._id, status: { $in: ["trial", "active"] } },
+      { qrActive: true }
+    );
+
+    await logAudit(req.user._id, "cancel_family_deletion", "FamilyProfile", family._id);
+    return sendSuccess(res, null, "Deletion cancelled. Family restored.");
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const deleteEngagementAdmin = async (req, res, next) => {
+  try {
+    const engagement = await Engagement.findById(req.params.id);
+    if (!engagement) return sendError(res, "Engagement not found", 404);
+
+    if (["trial", "active"].includes(engagement.status)) {
+      return sendError(res, "End this engagement first, then delete it.", 400);
+    }
+
+    await Engagement.deleteOne({ _id: engagement._id });
+    await logAudit(req.user._id, "delete_engagement", "Engagement", engagement._id);
+    return sendSuccess(res, null, "Engagement deleted");
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const deleteVisitAdmin = async (req, res, next) => {
+  try {
+    const visit = await Visit.findById(req.params.id);
+    if (!visit) return sendError(res, "Visit not found", 404);
+    if (!visit.closedAt) {
+      return sendError(res, "Visit is still open. Wait until it is closed.", 400);
+    }
+    await LocationPing.deleteMany({ visit: visit._id });
+    await Visit.deleteOne({ _id: visit._id });
+    await logAudit(req.user._id, "delete_visit", "Visit", visit._id);
+    return sendSuccess(res, null, "Visit deleted");
   } catch (err) {
     next(err);
   }

@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
-import { getAdminEngagements, updateAdminEngagement } from "../../api/admin";
+import {
+  getAdminEngagements,
+  updateAdminEngagement,
+  deleteEngagement,
+} from "../../api/admin";
 import { StatusChip } from "../../components/StatusChip";
 import { formatINR } from "../../utils/format";
 
@@ -23,6 +27,17 @@ export const EngagementsPage = () => {
     try {
       await updateAdminEngagement(id, { status });
       toast.success(t("admin.engagementSet", { status: t(`statuses.${status}`, status) }));
+      load();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const removeEngagement = async (id) => {
+    if (!window.confirm("Delete this engagement permanently?")) return;
+    try {
+      await deleteEngagement(id);
+      toast.success("Engagement deleted");
       load();
     } catch (err) {
       toast.error(err.message);
@@ -60,6 +75,17 @@ export const EngagementsPage = () => {
                 className="min-h-[38px] rounded-xl border border-red-300 px-3 text-xs font-bold text-red-700"
               >
                 {t("admin.end")}
+              </button>
+            </div>
+          )}
+          {["ended", "cancelled"].includes(e.status) && (
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={() => removeEngagement(e._id)}
+                className="min-h-[38px] rounded-xl border border-red-300 px-3 text-xs font-bold text-red-600"
+              >
+                Delete
               </button>
             </div>
           )}

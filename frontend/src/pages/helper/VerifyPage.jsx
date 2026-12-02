@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { sendPhoneOtp, verifyPhoneOtp, submitVerification } from "../../api/helper";
+import { LiveSelfie } from "../../components/LiveSelfie";
 
 export const VerifyPage = () => {
   const { t } = useTranslation();
@@ -11,7 +12,7 @@ export const VerifyPage = () => {
   const [idPhoto, setIdPhoto] = useState(null);
   const [selfie, setSelfie] = useState(null);
 
-  const effectiveIdType = idType || t("verify.defaultIdType");
+  const effectiveIdType = idType.trim() || t("verify.defaultIdType");
 
   const handleSendOtp = async () => {
     try {
@@ -53,32 +54,64 @@ export const VerifyPage = () => {
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
         <p className="text-sm font-bold">{t("verify.step1")}</p>
         <div className="flex gap-2">
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("verify.mobilePlaceholder")} className="min-h-[46px] flex-1 rounded-xl border border-slate-300 px-3" />
-          <button type="button" onClick={handleSendOtp} className="min-h-[46px] rounded-xl bg-[#0F766E] px-4 text-xs font-bold text-white">
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder={t("verify.mobilePlaceholder")}
+            className="min-h-[46px] flex-1 rounded-xl border border-slate-300 px-3"
+          />
+          <button
+            type="button"
+            onClick={handleSendOtp}
+            className="min-h-[46px] rounded-xl bg-[#0F766E] px-4 text-xs font-bold text-white"
+          >
             {t("verify.sendOtp")}
           </button>
         </div>
         <div className="flex gap-2">
-          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder={t("verify.otpPlaceholder")} className="min-h-[46px] flex-1 rounded-xl border border-slate-300 px-3" />
-          <button type="button" onClick={handleVerifyOtp} className="min-h-[46px] rounded-xl bg-slate-800 px-4 text-xs font-bold text-white">
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder={t("verify.otpPlaceholder")}
+            className="min-h-[46px] flex-1 rounded-xl border border-slate-300 px-3"
+          />
+          <button
+            type="button"
+            onClick={handleVerifyOtp}
+            className="min-h-[46px] rounded-xl bg-slate-800 px-4 text-xs font-bold text-white"
+          >
             {t("verify.verify")}
           </button>
         </div>
       </div>
 
-      <form onSubmit={handleSubmitDocs} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
+      <form
+        onSubmit={handleSubmitDocs}
+        className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
+      >
         <p className="text-sm font-bold">{t("verify.step2")}</p>
         <p className="text-xs text-slate-600">{t("verify.aadhaarHint")}</p>
-        <input value={effectiveIdType} onChange={(e) => setIdType(e.target.value)} className="min-h-[46px] w-full rounded-xl border border-slate-300 px-3 text-sm" />
+        <input
+          value={idType}
+          onChange={(e) => setIdType(e.target.value)}
+          placeholder={t("verify.defaultIdType")}
+          className="min-h-[46px] w-full rounded-xl border border-slate-300 px-3 text-sm placeholder:text-slate-300"
+        />
         <div>
           <label className="block text-xs font-semibold">{t("verify.idPhoto")}</label>
-          <input type="file" accept="image/*" capture="environment" onChange={(e) => setIdPhoto(e.target.files?.[0] || null)} className="mt-1 text-xs" />
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => setIdPhoto(e.target.files?.[0] || null)}
+            className="mt-1 text-xs"
+          />
         </div>
-        <div>
-          <label className="block text-xs font-semibold">{t("verify.liveSelfie")}</label>
-          <input type="file" accept="image/*" capture="user" onChange={(e) => setSelfie(e.target.files?.[0] || null)} className="mt-1 text-xs" />
-        </div>
-        <button type="submit" className="min-h-[48px] w-full rounded-xl bg-[#0F766E] font-bold text-white">
+        <LiveSelfie label={t("verify.liveSelfie")} file={selfie} onChange={setSelfie} />
+        <button
+          type="submit"
+          className="min-h-[48px] w-full rounded-xl bg-[#0F766E] font-bold text-white"
+        >
           {t("verify.submitReview")}
         </button>
       </form>

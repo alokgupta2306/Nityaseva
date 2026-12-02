@@ -6,14 +6,20 @@ import {
   listVerifications,
   getVerificationDetail,
   reviewVerification,
+  deleteVerificationAdmin,
   assistCreateHelper,
   listHelpersAdmin,
+  deleteHelperAdmin,
   listFamiliesAdmin,
+  scheduleFamilyDeletion,
+  cancelFamilyDeletion,
   updateUserStatus,
   listEngagementsAdmin,
   updateEngagementAdmin,
+  deleteEngagementAdmin,
   getLiveVisits,
   listVisitsAdmin,
+  deleteVisitAdmin,
   listSosAlerts,
   updateSosAlert,
   listDisputesAdmin,
@@ -36,14 +42,20 @@ router.get("/stats", getAdminStats);
 router.get("/verifications", listVerifications);
 router.get("/verifications/:id", getVerificationDetail);
 router.patch("/verifications/:id", reviewVerification);
+router.delete("/verifications/:id", deleteVerificationAdmin);
 router.post("/assist/helper", assistCreateHelper);
 router.get("/helpers", listHelpersAdmin);
+router.delete("/helpers/:id", deleteHelperAdmin);
 router.get("/families", listFamiliesAdmin);
+router.delete("/families/:id", scheduleFamilyDeletion);
+router.patch("/families/:id/restore", cancelFamilyDeletion);
 router.patch("/users/:id/status", updateUserStatus);
 router.get("/engagements", listEngagementsAdmin);
 router.patch("/engagements/:id", updateEngagementAdmin);
+router.delete("/engagements/:id", deleteEngagementAdmin);
 router.get("/live", getLiveVisits);
 router.get("/visits", listVisitsAdmin);
+router.delete("/visits/:id", deleteVisitAdmin);
 router.get("/sos", listSosAlerts);
 router.patch("/sos/:id", updateSosAlert);
 router.get("/disputes", listDisputesAdmin);

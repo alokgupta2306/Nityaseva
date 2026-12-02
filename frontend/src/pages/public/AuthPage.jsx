@@ -8,7 +8,6 @@ import { useAuth } from "../../context/AuthContext";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
-const apiBaseUrl = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 export const AuthPage = () => {
   const { t } = useTranslation();
@@ -70,9 +69,9 @@ export const AuthPage = () => {
 
       const authData = res.data?.data;
       applyAuthSession(authData);
-      await refreshMe();
+      const freshUser = await refreshMe();
       toast.success(mode === "login" ? t("auth.loggedIn") : t("auth.accountCreated"));
-      navigateByRole(authData?.user);
+      navigateByRole(freshUser ?? authData?.user);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -91,9 +90,9 @@ export const AuthPage = () => {
       const res = await googleLoginUser(idToken);
       const authData = res.data?.data;
       applyAuthSession(authData);
-      await refreshMe();
+      const freshUser = await refreshMe();
       toast.success(t("auth.googleSuccess"));
-      navigateByRole(authData?.user);
+      navigateByRole(freshUser ?? authData?.user);
     } catch (err) {
       toast.error(err.message || t("auth.googleFailed"));
     } finally {
@@ -101,8 +100,9 @@ export const AuthPage = () => {
     }
   };
 
-  const handleGoogleRedirect = () => {
-    window.location.href = `${apiBaseUrl}/auth/google`;
+  const handleToggleMode = () => {
+    setMode((prev) => (prev === "login" ? "register" : "login"));
+    setPhone("");
   };
 
   return (
@@ -177,42 +177,23 @@ export const AuthPage = () => {
           <div className="h-px flex-1 bg-slate-200" />
         </div>
 
-        <div className="flex flex-col items-center gap-2.5">
+        <div className="flex w-full justify-center">
           {googleClientId ? (
-            <>
-              <div className="flex w-full justify-center">
-                <GoogleLogin
-                  onSuccess={handleGoogleSuccess}
-                  onError={() => toast.error(t("auth.googleFailed"))}
-                  width="340"
-                  text="continue_with"
-                  shape="rectangular"
-                />
-              </div>
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleGoogleRedirect}
-                className="text-xs font-semibold text-slate-500 underline hover:text-[#0F766E]"
-              >
-                {t("auth.continueWithGoogleRedirect")}
-              </button>
-            </>
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => toast.error(t("auth.googleFailed"))}
+              width="340"
+              text="continue_with"
+              shape="rectangular"
+            />
           ) : (
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleGoogleRedirect}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-800 hover:bg-slate-50"
-            >
-              <span>{t("auth.continueWithGoogle")}</span>
-            </button>
+            <p className="text-sm text-red-600">Google login not configured</p>
           )}
         </div>
 
         <button
           type="button"
-          onClick={() => setMode(mode === "login" ? "register" : "login")}
+          onClick={handleToggleMode}
           className="mt-4 min-h-[44px] w-full text-center text-sm font-semibold text-[#0F766E]"
         >
           {mode === "login" ? t("auth.needAccount") : t("auth.haveAccount")}

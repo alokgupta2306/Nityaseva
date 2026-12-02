@@ -6,6 +6,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { SocketProvider } from "./context/SocketContext";
 import { AppRoutes } from "./routes/AppRoutes";
 import { BottomNav } from "./components/BottomNav";
+import { FloatingLogout } from "./components/FloatingLogout";
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 
@@ -18,6 +19,7 @@ function AppProviders() {
             <Toaster position="top-center" />
             <AppRoutes />
             <BottomNav />
+            <FloatingLogout />
           </SocketProvider>
         </AuthProvider>
       </LanguageProvider>

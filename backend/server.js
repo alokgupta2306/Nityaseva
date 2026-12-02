@@ -8,6 +8,7 @@ import { startAutoCloseVisitsJob } from "./jobs/autoCloseVisits.js";
 import { startMonthlyStatementsJob } from "./jobs/generateMonthlyStatements.js";
 import { startDeleteExpiredDocumentsJob } from "./jobs/deleteExpiredDocuments.js";
 import { startEndNoticePeriodsJob } from "./jobs/endNoticePeriods.js";
+import { startDeleteScheduledFamiliesJob } from "./jobs/deleteScheduledFamilies.js";
 
 const startServer = async () => {
   try {
@@ -28,6 +29,7 @@ const startServer = async () => {
     startMonthlyStatementsJob();
     startDeleteExpiredDocumentsJob();
     startEndNoticePeriodsJob();
+    startDeleteScheduledFamiliesJob();
 
     httpServer.listen(env.port, () => {
       console.log(`Server listening on port ${env.port}`);
