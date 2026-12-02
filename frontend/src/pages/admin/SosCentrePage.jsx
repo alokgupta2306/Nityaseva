@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { getAdminSos, updateSos } from "../../api/admin";
 import { useSocket } from "../../context/SocketContext";
 import { StatusChip } from "../../components/StatusChip";
+import { LiveRouteMap } from "../../components/LiveRouteMap";
 import { formatKolkataDateTime } from "../../utils/format";
 
 export const SosCentrePage = () => {
+  const { t } = useTranslation();
   const [alerts, setAlerts] = useState([]);
   const socket = useSocket();
 
@@ -27,7 +30,7 @@ export const SosCentrePage = () => {
   const changeStatus = async (id, status) => {
     try {
       await updateSos(id, { status, notes: `Marked ${status} by admin` });
-      toast.success(`SOS ${status}`);
+      toast.success(t("admin.sosUpdated", { status: t(`statuses.${status}`, status) }));
       load();
     } catch (err) {
       toast.error(err.message);
@@ -36,30 +39,35 @@ export const SosCentrePage = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3 px-4 py-6">
-      <h1 className="text-2xl font-bold text-slate-900">SOS Centre</h1>
+      <h1 className="text-2xl font-bold text-slate-900">{t("admin.sosCentreTitle")}</h1>
       {alerts.map((a) => (
-        <div key={a._id} className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div key={a._id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between">
-            <span className="font-bold text-slate-900">{a.helper?.name || "Helper"} ({a.helper?.user?.phone || "No phone"})</span>
+            <span className="font-bold text-slate-900">
+              {a.helper?.name || t("helper")} ({a.helper?.user?.phone || t("admin.noPhone")})
+            </span>
             <StatusChip status={a.status} />
           </div>
-          <p className="mt-1 text-xs text-slate-600">
-            Address: {a.addressText || "GPS only"} • {formatKolkataDateTime(a.createdAt)}
+          <p className="text-xs text-slate-600">
+            {t("admin.address")}: {a.addressText || t("admin.gpsOnly")} • {formatKolkataDateTime(a.createdAt)}
           </p>
-          {a.location?.coordinates && (
-            <p className="mt-1 font-mono text-xs text-slate-500">
-              Lat: {a.location.coordinates[1]}, Lng: {a.location.coordinates[0]}
-            </p>
+          {a.location?.coordinates?.length === 2 && (
+            <LiveRouteMap
+              destinationCoords={a.location.coordinates}
+              destinationLabel={a.addressText || a.helper?.name || t("sos")}
+              heightClass="h-40"
+              showLegend={false}
+            />
           )}
-          <div className="mt-3 flex gap-2">
+          <div className="flex gap-2">
             {a.status === "open" && (
               <button type="button" onClick={() => changeStatus(a._id, "acknowledged")} className="rounded-xl bg-[#F59E0B] px-3 py-2 text-xs font-bold text-slate-950">
-                Acknowledge
+                {t("admin.acknowledge")}
               </button>
             )}
             {a.status !== "resolved" && (
               <button type="button" onClick={() => changeStatus(a._id, "resolved")} className="rounded-xl bg-[#16A34A] px-3 py-2 text-xs font-bold text-white">
-                Mark Resolved
+                {t("admin.markResolved")}
               </button>
             )}
           </div>

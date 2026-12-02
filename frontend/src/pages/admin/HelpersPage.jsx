@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { getAdminHelpers, setUserStatus } from "../../api/admin";
 import { StatusChip } from "../../components/StatusChip";
 import { formatINR } from "../../utils/format";
 
 export const HelpersPage = () => {
+  const { t } = useTranslation();
   const [list, setList] = useState([]);
 
   const load = () => {
@@ -21,13 +23,13 @@ export const HelpersPage = () => {
   const toggleSuspend = async (u) => {
     if (!u?._id) return;
     await setUserStatus(u._id, u.status === "suspended" ? "active" : "suspended");
-    toast.success("Updated status");
+    toast.success(t("admin.statusUpdated"));
     load();
   };
 
   return (
     <div className="mx-auto max-w-3xl space-y-3 px-4 py-6">
-      <h1 className="text-2xl font-bold text-slate-900">Helpers Directory</h1>
+      <h1 className="text-2xl font-bold text-slate-900">{t("admin.helpersDirectory")}</h1>
       {list.map((h) => (
         <div
           key={h._id}
@@ -41,8 +43,8 @@ export const HelpersPage = () => {
               </span>
             </p>
             <p className="mt-1 text-xs text-slate-600">
-              Expected: {formatINR(h.expectedMonthlyPay)}/mo • Skills:{" "}
-              {(h.skills || []).join(", ")}
+              {t("helpers.expectedLabel")}: {formatINR(h.expectedMonthlyPay)}/{t("common.mo")} •{" "}
+              {t("helpers.skillsLabel")}: {(h.skills || []).map((s) => t(`skills.${s}`, s)).join(", ")}
             </p>
           </Link>
           <div className="flex items-center gap-2">
@@ -52,7 +54,7 @@ export const HelpersPage = () => {
               onClick={() => toggleSuspend(h.user)}
               className="min-h-[38px] rounded-xl border border-slate-300 px-3 text-xs font-bold"
             >
-              {h.user?.status === "suspended" ? "Activate" : "Suspend"}
+              {h.user?.status === "suspended" ? t("admin.activate") : t("admin.suspend")}
             </button>
           </div>
         </div>

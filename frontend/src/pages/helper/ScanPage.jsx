@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Html5Qrcode } from "html5-qrcode";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { scanQrVisit } from "../../api/visit";
 import { useGeolocation } from "../../hooks/useGeolocation";
 
 export const ScanPage = () => {
+  const { t } = useTranslation();
   const { engagementId } = useParams();
   const [qrToken, setQrToken] = useState("");
   const [cameraActive, setCameraActive] = useState(false);
@@ -23,7 +25,7 @@ export const ScanPage = () => {
   const verifyAndStartVisit = async (tokenValue) => {
     const cleanToken = String(tokenValue || "").trim();
     if (!cleanToken) {
-      toast.error("Please scan or enter a QR token");
+      toast.error(t("scan.enterTokenError"));
       return;
     }
 
@@ -37,7 +39,7 @@ export const ScanPage = () => {
         accuracy,
       });
       const visit = res.data?.data?.visit;
-      toast.success("QR verified! Visit started.");
+      toast.success(t("scan.verifiedToast"));
       navigate(`/helper/visit/${visit._id}`);
     } catch (err) {
       toast.error(err.message);
@@ -46,7 +48,7 @@ export const ScanPage = () => {
     }
   };
 
-  const stopCamera = async () => {
+  const stopCamera = useCallback(async () => {
     if (scannerRef.current) {
       try {
         if (scannerRef.current.isScanning) {
@@ -59,7 +61,7 @@ export const ScanPage = () => {
       scannerRef.current = null;
     }
     setCameraActive(false);
-  };
+  }, []);
 
   const startCamera = async () => {
     if (cameraActive) return;
@@ -80,7 +82,7 @@ export const ScanPage = () => {
       );
     } catch (err) {
       setCameraActive(false);
-      toast.error(err?.message || "Camera permission unavailable; paste token manually");
+      toast.error(err?.message || t("scan.cameraError"));
     }
   };
 
@@ -88,7 +90,7 @@ export const ScanPage = () => {
     return () => {
       stopCamera();
     };
-  }, []);
+  }, [stopCamera]);
 
   const handleScanSubmit = async (e) => {
     e.preventDefault();
@@ -99,7 +101,7 @@ export const ScanPage = () => {
     <div className="mx-auto max-w-md space-y-4 px-4 py-6 pb-24">
       <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-slate-900">Scan Family QR</h1>
+          <h1 className="text-xl font-bold text-slate-900">{t("scan.title")}</h1>
           {engagementId && (
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] text-slate-600">
               {engagementId.slice(-6)}
@@ -108,10 +110,10 @@ export const ScanPage = () => {
         </div>
 
         <p className="text-xs text-slate-600">
-          GPS Status:{" "}
-          {coords
-            ? `Ready (${coords[1].toFixed(5)}, ${coords[0].toFixed(5)})`
-            : "Fetching location..."}
+          {t("scan.gpsStatus")}:{" "}
+          <span className={coords ? "font-semibold text-green-700" : "text-amber-700"}>
+            {coords ? t("map.gpsReady") : t("map.fetchingLocation")}
+          </span>
         </p>
 
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-950">
@@ -125,7 +127,7 @@ export const ScanPage = () => {
               onClick={startCamera}
               className="min-h-[44px] flex-1 rounded-xl bg-slate-900 px-3 text-xs font-bold text-white"
             >
-              Open Camera Scanner
+              {t("scan.openCamera")}
             </button>
           ) : (
             <button
@@ -133,7 +135,7 @@ export const ScanPage = () => {
               onClick={stopCamera}
               className="min-h-[44px] flex-1 rounded-xl border border-red-300 bg-red-50 px-3 text-xs font-bold text-red-700"
             >
-              Stop Camera
+              {t("scan.stopCamera")}
             </button>
           )}
           <button
@@ -141,20 +143,20 @@ export const ScanPage = () => {
             onClick={requestLocation}
             className="min-h-[44px] rounded-xl border border-slate-300 px-3 text-xs font-semibold text-slate-700"
           >
-            Refresh GPS
+            {t("scan.refreshGps")}
           </button>
         </div>
 
         <form onSubmit={handleScanSubmit} className="space-y-3 border-t border-slate-100 pt-3">
           <div>
             <label className="block text-xs font-semibold text-slate-700">
-              QR Token (auto-filled on scan or paste manually)
+              {t("scan.qrTokenLabel")}
             </label>
             <input
               required
               value={qrToken}
               onChange={(e) => setQrToken(e.target.value)}
-              placeholder="Paste or scan token"
+              placeholder={t("scan.qrPlaceholder")}
               className="mt-1 min-h-[48px] w-full rounded-xl border border-slate-300 px-3 font-mono text-sm"
             />
           </div>
@@ -163,7 +165,7 @@ export const ScanPage = () => {
             disabled={submitting}
             className="min-h-[50px] w-full rounded-xl bg-[#0F766E] font-bold text-white disabled:opacity-50"
           >
-            {submitting ? "Verifying..." : "Verify Location & Start Visit"}
+            {submitting ? t("scan.verifying") : t("scan.verifyAndStart")}
           </button>
         </form>
       </div>

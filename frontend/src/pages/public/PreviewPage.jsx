@@ -31,28 +31,24 @@ export const PreviewPage = () => {
       )}
 
       <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">
-          Trusted, nearby home helpers for housing societies
-        </h1>
-        <p className="mt-2 text-slate-600">
-          Browse verified helpers nearby, start with a trial offer, track attendance with a location-checked QR code, and record payments clearly in English, Hindi, or Marathi.
-        </p>
+        <h1 className="text-2xl font-bold text-slate-900">{t("preview.heroTitle")}</h1>
+        <p className="mt-2 text-slate-600">{t("preview.heroSubtitle")}</p>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl bg-slate-50 p-3.5">
             <ShieldCheck className="h-5 w-5 text-[#0F766E]" />
-            <p className="mt-2 text-sm font-bold">ID Checked</p>
-            <p className="mt-1 text-xs text-slate-600">OTP, ID photo, selfie & admin review.</p>
+            <p className="mt-2 text-sm font-bold">{t("preview.idCheckedTitle")}</p>
+            <p className="mt-1 text-xs text-slate-600">{t("preview.idCheckedDesc")}</p>
           </div>
           <div className="rounded-xl bg-slate-50 p-3.5">
             <QrCode className="h-5 w-5 text-[#0F766E]" />
-            <p className="mt-2 text-sm font-bold">Location QR</p>
-            <p className="mt-1 text-xs text-slate-600">Works only near the saved home pin.</p>
+            <p className="mt-2 text-sm font-bold">{t("preview.locationQrTitle")}</p>
+            <p className="mt-1 text-xs text-slate-600">{t("preview.locationQrDesc")}</p>
           </div>
           <div className="rounded-xl bg-slate-50 p-3.5">
             <Users className="h-5 w-5 text-[#0F766E]" />
-            <p className="mt-2 text-sm font-bold">Regular Work</p>
-            <p className="mt-1 text-xs text-slate-600">Steady nearby schedules & clear pay log.</p>
+            <p className="mt-2 text-sm font-bold">{t("preview.regularWorkTitle")}</p>
+            <p className="mt-1 text-xs text-slate-600">{t("preview.regularWorkDesc")}</p>
           </div>
         </div>
 
@@ -67,13 +63,13 @@ export const PreviewPage = () => {
             to="/privacy"
             className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700"
           >
-            Privacy
+            {t("preview.privacy")}
           </Link>
           <Link
             to="/help"
             className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-slate-700"
           >
-            Help / 112
+            {t("preview.help112")}
           </Link>
         </div>
       </section>

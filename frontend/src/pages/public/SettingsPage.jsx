@@ -1,10 +1,12 @@
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { deleteUserAccount } from "../../api/auth";
 import { useAuth } from "../../context/AuthContext";
 import { LanguageSwitcher } from "../../components/LanguageSwitcher";
 
 export const SettingsPage = () => {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -14,11 +16,11 @@ export const SettingsPage = () => {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm("Delete your account and personal records permanently?")) return;
+    if (!window.confirm(t("settingsPage.deleteConfirm"))) return;
     try {
       await deleteUserAccount();
       await logout();
-      toast.success("Account deleted");
+      toast.success(t("settingsPage.accountDeleted"));
       navigate("/preview");
     } catch (err) {
       toast.error(err.message);
@@ -27,16 +29,18 @@ export const SettingsPage = () => {
 
   return (
     <div className="mx-auto max-w-md space-y-4 px-4 py-6 pb-24">
-      <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
+      <h1 className="text-2xl font-bold text-slate-900">{t("settings")}</h1>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+      <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
         <div>
-          <p className="text-xs text-slate-500">Signed in as</p>
-          <p className="font-bold text-slate-900">{user?.username} ({user?.role})</p>
+          <p className="text-xs text-slate-500">{t("settingsPage.signedInAs")}</p>
+          <p className="font-bold text-slate-900">
+            {user?.username} ({user?.role ? t(user.role, user.role) : ""})
+          </p>
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold">Language</span>
+          <span className="text-sm font-semibold">{t("settingsPage.language")}</span>
           <LanguageSwitcher />
         </div>
 
@@ -45,7 +49,7 @@ export const SettingsPage = () => {
           onClick={handleLogout}
           className="min-h-[48px] w-full rounded-xl border border-slate-300 font-bold text-slate-800"
         >
-          Logout
+          {t("logout")}
         </button>
 
         <button
@@ -53,7 +57,7 @@ export const SettingsPage = () => {
           onClick={handleDelete}
           className="min-h-[48px] w-full rounded-xl bg-[#DC2626] font-bold text-white"
         >
-          Delete Account & Data
+          {t("settingsPage.deleteAccount")}
         </button>
       </div>
     </div>

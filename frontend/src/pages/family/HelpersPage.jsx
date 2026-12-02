@@ -1,93 +1,90 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { searchNearbyHelpers } from "../../api/family";
-import { Badge } from "../../components/Badge";
+import { HelperCard } from "../../components/HelperCard";
 import { EmptyState } from "../../components/EmptyState";
-import { formatDistance, formatINR } from "../../utils/format";
 
 export const HelpersPage = () => {
+  const { t } = useTranslation();
   const [skill, setSkill] = useState("");
   const [helpers, setHelpers] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const loadHelpers = async (selectedSkill = skill) => {
-    setLoading(true);
-    try {
-      const res = await searchNearbyHelpers(selectedSkill ? { skill: selectedSkill } : {});
-      setHelpers(res.data?.data?.helpers || []);
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadHelpers(skill);
+    let active = true;
+    searchNearbyHelpers(skill ? { skill } : {})
+      .then((res) => {
+        if (active) setHelpers(res.data?.data?.helpers || []);
+      })
+      .catch((err) => {
+        if (active) toast.error(err.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [skill]);
+
+  const sortedHelpers = useMemo(() => {
+    return [...helpers].sort(
+      (a, b) =>
+        (a.distanceMeters ?? Number.POSITIVE_INFINITY) -
+          (b.distanceMeters ?? Number.POSITIVE_INFINITY) ||
+        (b.ratingAvg || 0) - (a.ratingAvg || 0)
+    );
+  }, [helpers]);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 pb-24">
-      <h1 className="text-2xl font-bold text-slate-900">Nearby Helpers</h1>
+      <div className="flex items-baseline justify-between gap-2">
+        <h1 className="text-2xl font-bold text-slate-900">{t("helpers.title")}</h1>
+        <span className="text-xs font-medium text-slate-500">{t("helpers.sortedNearest")}</span>
+      </div>
 
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
         {["", "cooking", "utensils", "cleaning"].map((s) => (
           <button
             key={s || "all"}
             type="button"
-            onClick={() => setSkill(s)}
-            className={`min-h-[40px] shrink-0 rounded-full px-4 text-xs font-bold capitalize ${
+            onClick={() => {
+              setLoading(true);
+              setSkill(s);
+            }}
+            className={`min-h-[40px] shrink-0 rounded-full px-4 text-xs font-bold ${
               skill === s ? "bg-[#0F766E] text-white" : "border border-slate-200 bg-white text-slate-700"
             }`}
           >
-            {s || "All skills"}
+            {s ? t(`skills.${s}`) : t("helpers.allSkills")}
           </button>
         ))}
       </div>
 
       {loading ? (
-        <p className="mt-6 text-sm text-slate-600">Searching nearby...</p>
-      ) : helpers.length === 0 ? (
+        <p className="mt-6 text-sm text-slate-600">{t("helpers.searching")}</p>
+      ) : sortedHelpers.length === 0 ? (
         <div className="mt-6">
           <EmptyState
-            title="No approved helpers found nearby"
-            subtitle="Check your home pin in Family Setup or broaden filters."
+            title={t("helpers.noneFoundTitle")}
+            subtitle={t("helpers.noneFoundSubtitle")}
             action={
               <Link to="/family/setup" className="rounded-xl bg-[#0F766E] px-4 py-2 text-sm font-bold text-white">
-                Update Home Location
+                {t("helpers.updateLocation")}
               </Link>
             }
           />
         </div>
       ) : (
-        <div className="mt-4 flex gap-4 overflow-x-auto snap-x pb-3">
-          {helpers.map((h) => (
-            <Link
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {sortedHelpers.map((h, idx) => (
+            <HelperCard
               key={h._id}
-              to={`/family/helpers/${h._id}`}
-              className="w-72 shrink-0 snap-start rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-[#0F766E]"
-            >
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-slate-900">{h.name}</h2>
-                <span className="text-xs font-bold text-[#0F766E]">{formatDistance(h.distanceMeters)}</span>
-              </div>
-              <div className="mt-2">
-                <Badge idChecked={h.badges?.idChecked} vouched={h.badges?.vouched} />
-              </div>
-              <p className="mt-2 text-xs font-semibold capitalize text-slate-700">
-                Skills: {(h.skills || []).join(", ")}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                Expected: {formatINR(h.expectedMonthlyPay)}/mo • ★ {h.ratingAvg || "New"}
-              </p>
-              {h.nearbyHomesCount > 0 && (
-                <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
-                  Serves {h.nearbyHomesCount} nearby {h.nearbyHomesCount === 1 ? "home" : "homes"}
-                  {h.nearbySocietyHint ? ` (${h.nearbySocietyHint})` : ""}
-                </p>
-              )}
-            </Link>
+              helper={h}
+              isNearest={idx === 0 && h.distanceMeters != null}
+            />
           ))}
         </div>
       )}

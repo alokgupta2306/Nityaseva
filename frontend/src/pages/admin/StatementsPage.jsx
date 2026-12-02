@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { getAdminStatements } from "../../api/admin";
 import { StatusChip } from "../../components/StatusChip";
 import { formatINR } from "../../utils/format";
 
 export const StatementsPage = () => {
+  const { t } = useTranslation();
   const [list, setList] = useState([]);
 
   useEffect(() => {
@@ -15,10 +17,10 @@ export const StatementsPage = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3 px-4 py-6">
-      <h1 className="text-2xl font-bold text-slate-900">Monthly Statements</h1>
+      <h1 className="text-2xl font-bold text-slate-900">{t("admin.statementsTitle")}</h1>
       {list.length === 0 ? (
         <p className="rounded-2xl border bg-white p-5 text-sm text-slate-600">
-          No statements generated yet.
+          {t("admin.noStatements")}
         </p>
       ) : (
         list.map((s) => (
@@ -29,8 +31,9 @@ export const StatementsPage = () => {
             <div>
               <p className="font-bold text-slate-900">{s.month}</p>
               <p className="mt-1 text-xs text-slate-600">
-                Valid Days: {s.validDays} • Due: {formatINR(s.totalDue)} • Paid:{" "}
-                {formatINR(s.totalPaid)} • Pending: {formatINR(s.pending)}
+                {t("statements.validDays")}: {s.validDays} • {t("statements.due")}: {formatINR(s.totalDue)} •{" "}
+                {t("statements.paid")}: {formatINR(s.totalPaid)} • {t("statements.pending")}:{" "}
+                {formatINR(s.pending)}
               </p>
             </div>
             <StatusChip status={s.status} />

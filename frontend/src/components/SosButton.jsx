@@ -23,7 +23,7 @@ export const SosButton = ({ onConfirmSos, disabled = false }) => {
   return (
     <div className="rounded-xl border-2 border-[#DC2626] bg-red-50 p-3">
       <p className="mb-2 text-sm font-semibold text-red-900">
-        Send emergency SOS alert with live location to admin?
+        {t("sosBox.confirmPrompt")}
       </p>
       <div className="flex gap-2">
         <button
@@ -34,14 +34,14 @@ export const SosButton = ({ onConfirmSos, disabled = false }) => {
           }}
           className="min-h-[48px] flex-1 rounded-lg bg-[#DC2626] px-3 py-2 text-sm font-bold text-white"
         >
-          Confirm SOS
+          {t("sosBox.confirmBtn")}
         </button>
         <button
           type="button"
           onClick={() => setConfirming(false)}
           className="min-h-[48px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
         >
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </div>

@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { getAdminFamilies } from "../../api/admin";
 
 export const FamiliesPage = () => {
+  const { t } = useTranslation();
   const [list, setList] = useState([]);
 
   useEffect(() => {
@@ -14,7 +16,7 @@ export const FamiliesPage = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-3 px-4 py-6">
-      <h1 className="text-2xl font-bold text-slate-900">Families Directory</h1>
+      <h1 className="text-2xl font-bold text-slate-900">{t("admin.familiesDirectory")}</h1>
       {list.map((f) => (
         <Link
           key={f._id}

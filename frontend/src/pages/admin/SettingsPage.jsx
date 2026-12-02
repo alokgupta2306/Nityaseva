@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { getAdminSettings, updateAdminSettings } from "../../api/admin";
 
 export const SettingsPage = () => {
+  const { t } = useTranslation();
   const [qrRadiusMeters, setQrRadiusMeters] = useState(100);
   const [noticeDays, setNoticeDays] = useState(3);
   const [disputeWindowHours, setDisputeWindowHours] = useState(48);
@@ -33,7 +35,7 @@ export const SettingsPage = () => {
         disputeWindowHours: Number(disputeWindowHours),
         visitAutocloseHours: Number(visitAutocloseHours),
       });
-      toast.success("Platform settings updated");
+      toast.success(t("admin.settingsUpdated"));
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -43,13 +45,13 @@ export const SettingsPage = () => {
 
   return (
     <div className="mx-auto max-w-md px-4 py-6">
-      <h1 className="text-2xl font-bold text-slate-900">Pilot Rules & Thresholds</h1>
+      <h1 className="text-2xl font-bold text-slate-900">{t("admin.settingsTitle")}</h1>
       <form
         onSubmit={handleSave}
         className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-5"
       >
         <div>
-          <label className="text-xs font-semibold">QR Geofence Radius (meters)</label>
+          <label className="text-xs font-semibold">{t("admin.qrRadius")}</label>
           <input
             type="number"
             min={20}
@@ -59,7 +61,7 @@ export const SettingsPage = () => {
           />
         </div>
         <div>
-          <label className="text-xs font-semibold">Notice Period (days)</label>
+          <label className="text-xs font-semibold">{t("admin.noticePeriod")}</label>
           <input
             type="number"
             min={0}
@@ -69,7 +71,7 @@ export const SettingsPage = () => {
           />
         </div>
         <div>
-          <label className="text-xs font-semibold">Dispute Window (hours)</label>
+          <label className="text-xs font-semibold">{t("admin.disputeWindow")}</label>
           <input
             type="number"
             min={1}
@@ -79,7 +81,7 @@ export const SettingsPage = () => {
           />
         </div>
         <div>
-          <label className="text-xs font-semibold">Visit Auto-Close (hours)</label>
+          <label className="text-xs font-semibold">{t("admin.visitAutoclose")}</label>
           <input
             type="number"
             min={1}
@@ -93,7 +95,7 @@ export const SettingsPage = () => {
           disabled={saving}
           className="min-h-[46px] w-full rounded-xl bg-[#0F766E] font-bold text-white"
         >
-          {saving ? "Saving..." : "Save Settings"}
+          {saving ? t("common.saving") : t("admin.saveSettings")}
         </button>
       </form>
     </div>

@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Home, Wrench } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { setUserRole } from "../../api/auth";
 import { useAuth } from "../../context/AuthContext";
 
 export const RolePage = () => {
+  const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
   const { setUser } = useAuth();
   const navigate = useNavigate();
@@ -15,7 +17,7 @@ export const RolePage = () => {
     try {
       const res = await setUserRole(role);
       setUser(res.data?.data?.user);
-      toast.success(`Role set to ${role}`);
+      toast.success(t("role.roleSet", { role: t(role) }));
       navigate(role === "family" ? "/family/setup" : "/helper/setup");
     } catch (err) {
       toast.error(err.message);
@@ -27,10 +29,8 @@ export const RolePage = () => {
   return (
     <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-8">
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">Who are you?</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Choose your role once to continue setup.
-        </p>
+        <h1 className="text-2xl font-bold text-slate-900">{t("role.title")}</h1>
+        <p className="mt-1 text-sm text-slate-600">{t("role.subtitle")}</p>
 
         <div className="mt-6 grid gap-4">
           <button
@@ -41,8 +41,8 @@ export const RolePage = () => {
           >
             <Home className="h-7 w-7 text-[#0F766E]" />
             <div>
-              <div className="text-lg font-bold text-slate-900">Family</div>
-              <div className="text-xs text-slate-600">Find nearby verified helpers and manage visits</div>
+              <div className="text-lg font-bold text-slate-900">{t("family")}</div>
+              <div className="text-xs text-slate-600">{t("role.familyDesc")}</div>
             </div>
           </button>
 
@@ -54,8 +54,8 @@ export const RolePage = () => {
           >
             <Wrench className="h-7 w-7 text-[#0F766E]" />
             <div>
-              <div className="text-lg font-bold text-slate-900">Helper</div>
-              <div className="text-xs text-slate-600">Get nearby work, scan QR attendance, track pay</div>
+              <div className="text-lg font-bold text-slate-900">{t("helper")}</div>
+              <div className="text-xs text-slate-600">{t("role.helperDesc")}</div>
             </div>
           </button>
         </div>

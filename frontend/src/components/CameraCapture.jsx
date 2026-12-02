@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Camera, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export const CameraCapture = ({
   label,
@@ -8,6 +9,7 @@ export const CameraCapture = ({
   file = null,
   onChange,
 }) => {
+  const { t } = useTranslation();
   const [previewUrl, setPreviewUrl] = useState("");
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export const CameraCapture = ({
             className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-white px-2 text-xs font-semibold text-red-600 shadow-2xs"
           >
             <X className="h-3.5 w-3.5" />
-            Remove
+            {t("common.remove")}
           </button>
         )}
       </div>

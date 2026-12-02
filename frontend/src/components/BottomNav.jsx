@@ -1,24 +1,26 @@
 import { NavLink } from "react-router-dom";
 import { Home, Search, Calendar, Wallet, Bell } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/AuthContext";
 
 export const BottomNav = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   if (!user || user.role === "none" || user.role === "admin") return null;
 
   const items =
     user.role === "family"
       ? [
-          { to: "/family/home", label: "Home", icon: Home },
-          { to: "/family/helpers", label: "Find", icon: Search },
-          { to: "/family/statements", label: "Pay", icon: Wallet },
-          { to: "/notifications", label: "Alerts", icon: Bell },
+          { to: "/family/home", label: t("nav.home"), icon: Home },
+          { to: "/family/helpers", label: t("nav.find"), icon: Search },
+          { to: "/family/statements", label: t("nav.pay"), icon: Wallet },
+          { to: "/notifications", label: t("nav.alerts"), icon: Bell },
         ]
       : [
-          { to: "/helper/schedule", label: "Schedule", icon: Calendar },
-          { to: "/helper/requests", label: "Requests", icon: Home },
-          { to: "/helper/earnings", label: "Earnings", icon: Wallet },
-          { to: "/notifications", label: "Alerts", icon: Bell },
+          { to: "/helper/schedule", label: t("nav.schedule"), icon: Calendar },
+          { to: "/helper/requests", label: t("nav.requests"), icon: Home },
+          { to: "/helper/earnings", label: t("nav.earnings"), icon: Wallet },
+          { to: "/notifications", label: t("nav.alerts"), icon: Bell },
         ];
 
   return (

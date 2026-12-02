@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getMyRatings } from "../../api/helper";
 
 export const RatingsPage = () => {
+  const { t } = useTranslation();
   const [data, setData] = useState({ ratings: [], ratingAvg: 0, ratingCount: 0 });
 
   useEffect(() => {
@@ -10,9 +12,9 @@ export const RatingsPage = () => {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-6 pb-24">
-      <h1 className="text-2xl font-bold text-slate-900">My Ratings</h1>
+      <h1 className="text-2xl font-bold text-slate-900">{t("ratings.title")}</h1>
       <p className="mt-1 text-sm font-semibold text-[#0F766E]">
-        Average: ★ {data.ratingAvg || 0} ({data.ratingCount || 0} reviews)
+        {t("ratings.average")}: ★ {data.ratingAvg || 0} ({data.ratingCount || 0} {t("ratings.reviews")})
       </p>
       <div className="mt-4 space-y-3">
         {(data.ratings || []).map((r) => (

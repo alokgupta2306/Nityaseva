@@ -12,11 +12,14 @@ export const AuthProvider = ({ children }) => {
   const refreshMe = useCallback(async () => {
     try {
       const res = await fetchMe();
-      setUser(res.data?.data?.user || null);
+      const fetchedUser = res.data?.data?.user || null;
+      setUser(fetchedUser);
       setProfile(res.data?.data?.profile || null);
+      return fetchedUser;
     } catch {
       setUser(null);
       setProfile(null);
+      return null;
     } finally {
       setLoading(false);
     }

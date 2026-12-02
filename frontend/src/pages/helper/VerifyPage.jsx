@@ -1,18 +1,22 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import toast from "react-hot-toast";
 import { sendPhoneOtp, verifyPhoneOtp, submitVerification } from "../../api/helper";
 
 export const VerifyPage = () => {
+  const { t } = useTranslation();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
-  const [idType, setIdType] = useState("Aadhaar (first 8 digits covered)");
+  const [idType, setIdType] = useState("");
   const [idPhoto, setIdPhoto] = useState(null);
   const [selfie, setSelfie] = useState(null);
+
+  const effectiveIdType = idType || t("verify.defaultIdType");
 
   const handleSendOtp = async () => {
     try {
       await sendPhoneOtp(phone);
-      toast.success("OTP sent (check server terminal in dev mode)");
+      toast.success(t("verify.otpSent"));
     } catch (err) {
       toast.error(err.message);
     }
@@ -21,7 +25,7 @@ export const VerifyPage = () => {
   const handleVerifyOtp = async () => {
     try {
       await verifyPhoneOtp(phone, code);
-      toast.success("Phone verified");
+      toast.success(t("verify.phoneVerified"));
     } catch (err) {
       toast.error(err.message);
     }
@@ -29,14 +33,14 @@ export const VerifyPage = () => {
 
   const handleSubmitDocs = async (e) => {
     e.preventDefault();
-    if (!idPhoto || !selfie) return toast.error("Select both ID photo and selfie");
+    if (!idPhoto || !selfie) return toast.error(t("verify.missingPhotos"));
     try {
       const fd = new FormData();
-      fd.append("idType", idType);
+      fd.append("idType", effectiveIdType);
       fd.append("idPhoto", idPhoto);
       fd.append("selfie", selfie);
       await submitVerification(fd);
-      toast.success("Verification submitted");
+      toast.success(t("verify.submittedToast"));
     } catch (err) {
       toast.error(err.message);
     }
@@ -44,38 +48,38 @@ export const VerifyPage = () => {
 
   return (
     <div className="mx-auto max-w-xl space-y-4 px-4 py-6 pb-24">
-      <h1 className="text-2xl font-bold text-slate-900">Helper Verification</h1>
+      <h1 className="text-2xl font-bold text-slate-900">{t("verify.title")}</h1>
 
       <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-        <p className="text-sm font-bold">1. Phone OTP</p>
+        <p className="text-sm font-bold">{t("verify.step1")}</p>
         <div className="flex gap-2">
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile number" className="min-h-[46px] flex-1 rounded-xl border border-slate-300 px-3" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t("verify.mobilePlaceholder")} className="min-h-[46px] flex-1 rounded-xl border border-slate-300 px-3" />
           <button type="button" onClick={handleSendOtp} className="min-h-[46px] rounded-xl bg-[#0F766E] px-4 text-xs font-bold text-white">
-            Send OTP
+            {t("verify.sendOtp")}
           </button>
         </div>
         <div className="flex gap-2">
-          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="6-digit OTP" className="min-h-[46px] flex-1 rounded-xl border border-slate-300 px-3" />
+          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder={t("verify.otpPlaceholder")} className="min-h-[46px] flex-1 rounded-xl border border-slate-300 px-3" />
           <button type="button" onClick={handleVerifyOtp} className="min-h-[46px] rounded-xl bg-slate-800 px-4 text-xs font-bold text-white">
-            Verify
+            {t("verify.verify")}
           </button>
         </div>
       </div>
 
       <form onSubmit={handleSubmitDocs} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-        <p className="text-sm font-bold">2. ID Document & Selfie</p>
-        <p className="text-xs text-slate-600">If using Aadhaar, cover the first 8 digits before capturing the photo.</p>
-        <input value={idType} onChange={(e) => setIdType(e.target.value)} className="min-h-[46px] w-full rounded-xl border border-slate-300 px-3 text-sm" />
+        <p className="text-sm font-bold">{t("verify.step2")}</p>
+        <p className="text-xs text-slate-600">{t("verify.aadhaarHint")}</p>
+        <input value={effectiveIdType} onChange={(e) => setIdType(e.target.value)} className="min-h-[46px] w-full rounded-xl border border-slate-300 px-3 text-sm" />
         <div>
-          <label className="block text-xs font-semibold">ID Photo</label>
+          <label className="block text-xs font-semibold">{t("verify.idPhoto")}</label>
           <input type="file" accept="image/*" capture="environment" onChange={(e) => setIdPhoto(e.target.files?.[0] || null)} className="mt-1 text-xs" />
         </div>
         <div>
-          <label className="block text-xs font-semibold">Live Selfie</label>
+          <label className="block text-xs font-semibold">{t("verify.liveSelfie")}</label>
           <input type="file" accept="image/*" capture="user" onChange={(e) => setSelfie(e.target.files?.[0] || null)} className="mt-1 text-xs" />
         </div>
         <button type="submit" className="min-h-[48px] w-full rounded-xl bg-[#0F766E] font-bold text-white">
-          Submit for Admin Review
+          {t("verify.submitReview")}
         </button>
       </form>
     </div>

@@ -1,13 +1,7 @@
 import { useEffect } from "react";
-import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from "react-leaflet";
-import L from "leaflet";
-
-const defaultPin = L.divIcon({
-  className: "",
-  html: '<div style="width:18px;height:18px;border-radius:9999px;background:#0F766E;border:3px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>',
-  iconSize: [18, 18],
-  iconAnchor: [9, 9],
-});
+import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from "react-leaflet";
+import { useTranslation } from "react-i18next";
+import { destinationPinIcon } from "./mapIcons";
 
 const ClickHandler = ({ onPick }) => {
   useMapEvents({
@@ -28,7 +22,8 @@ const Recenter = ({ center }) => {
   return null;
 };
 
-export const MapPicker = ({ coords = [72.845, 19.228], onChange }) => {
+export const MapPicker = ({ coords = [72.845, 19.228], onChange, destinationLabel }) => {
+  const { t } = useTranslation();
   const safeCoords =
     Array.isArray(coords) && coords.length === 2 ? coords : [72.845, 19.228];
 
@@ -55,7 +50,7 @@ export const MapPicker = ({ coords = [72.845, 19.228], onChange }) => {
           <ClickHandler onPick={handlePick} />
           <Marker
             position={[safeCoords[1], safeCoords[0]]}
-            icon={defaultPin}
+            icon={destinationPinIcon}
             draggable
             eventHandlers={{
               dragend(e) {
@@ -63,13 +58,16 @@ export const MapPicker = ({ coords = [72.845, 19.228], onChange }) => {
                 handlePick([pos.lng, pos.lat]);
               },
             }}
-          />
+          >
+            <Popup>{destinationLabel || t("map.destinationMark")}</Popup>
+          </Marker>
         </MapContainer>
       </div>
-      <div className="flex items-center justify-between bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
-        <span>Tap map or drag pin to adjust location</span>
-        <span className="font-mono">
-          {safeCoords[1].toFixed(5)}, {safeCoords[0].toFixed(5)}
+      <div className="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+        <span>{t("map.tapOrDrag")}</span>
+        <span className="inline-flex items-center gap-1.5 font-semibold text-red-700">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" />
+          {destinationLabel || t("map.destinationMark")}
         </span>
       </div>
     </div>
