@@ -1,0 +1,15 @@
+:root {
+  --ns-primary: #0f766e;
+  --ns-primary-dark: #115e59;
+  --ns-accent: #f59e0b;
+  --ns-success: #16a34a;
+  --ns-warning: #d97706;
+  --ns-danger: #dc2626;
+  --ns-bg: #f8fafc;
+  --ns-card: #ffffff;
+  --ns-text: #0f172a;
+  --ns-muted: #475569;
+  --ns-border: #e2e8f0;
+  --ns-radius-card: 1rem;
+  --ns-radius-btn: 0.75rem;
+}

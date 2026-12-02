@@ -1,0 +1,18 @@
+{
+  "appName": "Nityaseva",
+  "chooseLanguage": "Choose your language",
+  "continue": "Continue",
+  "getStarted": "Get started",
+  "login": "Login",
+  "signup": "Sign up",
+  "logout": "Logout",
+  "family": "Family",
+  "helper": "Helper",
+  "offlineBanner": "You are offline. Preview works offline, but actions need internet.",
+  "needInternet": "Internet connection is required for this action.",
+  "sos": "SOS",
+  "workDone": "Work done",
+  "idChecked": "ID Checked",
+  "notifications": "Notifications",
+  "settings": "Settings"
+}

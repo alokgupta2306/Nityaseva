@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Secrets - never push these
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+
+# Uploaded files
+uploads/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db
