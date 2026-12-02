@@ -27,9 +27,7 @@ import adminRoutes from "./routes/adminRoutes.js";
 const app = express();
 
 // Trust proxy when deployed behind reverse proxies (e.g., Render/Railway)
-if (env.nodeEnv === "production") {
-  app.set("trust proxy", 1);
-}
+app.set("trust proxy", 1);
 
 app.use(helmet());
 app.use(morgan("dev"));

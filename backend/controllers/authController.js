@@ -13,12 +13,7 @@ const attachTokenAndRespond = (res, user, message, statusCode = 200) => {
   res.cookie("token", token, getCookieOptions());
   const safeUser = user.toObject();
   delete safeUser.passwordHash;
-  return sendSuccess(
-    res,
-    { user: safeUser, ...(env.nodeEnv !== "production" ? { token } : {}) },
-    message,
-    statusCode
-  );
+  return sendSuccess(res, { user: safeUser, token }, message, statusCode);
 };
 
 export const register = async (req, res, next) => {
@@ -94,7 +89,10 @@ export const googleAuth = async (req, res, next) => {
     const payload = ticket.getPayload();
     const googleId = payload.sub;
     const email = payload.email?.toLowerCase();
-    const baseUsername = (email ? email.split("@")[0] : `user_${googleId}`).replace(/[^a-zA-Z0-9_]/g, "_");
+    const baseUsername = (email ? email.split("@")[0] : `user_${googleId}`).replace(
+      /[^a-zA-Z0-9_]/g,
+      "_"
+    );
 
     let user = await User.findOne({ $or: [{ googleId }, ...(email ? [{ email }] : [])] });
     if (!user) {
